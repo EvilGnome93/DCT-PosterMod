@@ -277,14 +277,21 @@ function Sha([string]$t) {
   try { -join ($sha.ComputeHash($Utf8.GetBytes($t)) | ForEach-Object { $_.ToString('x2') }) } finally { $sha.Dispose() }
 }
 
+# Returns the PNG path, or '' when the image is not cached and the job says
+# "download no" (the player has not allowed this download).
 function ProcessJob([string]$id, [string]$job) {
   $s = ReadSettings
-  # Line 1: the URL. Line 2 (optional): "aspect <width/height>" of the poster
-  # paper, for the "fill" crop. Anything else in the file is ignored.
+  # Line 1: the URL. Optional lines: "aspect <width/height>" of the poster paper
+  # (for the "fill" crop) and "download yes|no". Anything else is ignored.
   $lines = "$job" -split "`r?`n"
   $url = "$($lines[0])".Trim()
-  if ($lines.Count -gt 1 -and $lines[1] -match '^aspect ([0-9]{1,2}(\.[0-9]{1,4})?)$') {
-    $s.fill_aspect = [math]::Round((Clamp $Matches[1] 0.3 3 1.55), 3)
+  $download = $true
+  foreach ($line in @($lines | Select-Object -Skip 1)) {
+    if ($line -match '^aspect ([0-9]{1,2}(\.[0-9]{1,4})?)$') {
+      $s.fill_aspect = [math]::Round((Clamp $Matches[1] 0.3 3 1.55), 3)
+    } elseif ($line -ceq 'download no') {
+      $download = $false
+    }
   }
   # Separate files per fit mode, so changing the setting never shows an old shape.
   $png = Join-Path $Img ((Sha $url) + $(if ($s.image_fit -eq 'fill') { "_fill$([int]($s.fill_aspect * 1000)).png" } else { '.png' }))
@@ -292,6 +299,7 @@ function ProcessJob([string]$id, [string]$job) {
     ([IO.FileInfo]$png).LastWriteTimeUtc = [DateTime]::UtcNow
     return $png
   }
+  if (-not $download) { return '' }
   $uri = CheckUrl $url $s
   $raw = Join-Path $Tmp "$id.bin"
   try {
@@ -358,6 +366,8 @@ function MakePlaceholders {
     'loading_nl' = 'Afbeelding laden...'; 'failed_nl' = 'Afbeelding mislukt'
     "empty_en_$key" = "Copy an image link,`nlook here and press $key"
     "empty_nl_$key" = "Kopieer een afbeeldingslink,`nkijk hier en druk op $key"
+    "ask_en_$key" = "Image from another player:`nlook here and press $key to load it"
+    "ask_nl_$key" = "Afbeelding van een andere speler:`nkijk hier en druk op $key om te laden"
   }
   foreach ($k in $Placeholders.Keys) {
     $path = Join-Path $Ui "v2_$k.png"
@@ -373,7 +383,7 @@ function MakePlaceholders {
       $sf = New-Object Drawing.StringFormat
       $sf.Alignment = [Drawing.StringAlignment]::Center
       $sf.LineAlignment = [Drawing.StringAlignment]::Center
-      $size = if ($k.StartsWith('empty')) { 60 } else { 84 }
+      $size = if ($k.StartsWith('ask')) { 52 } elseif ($k.StartsWith('empty')) { 60 } else { 84 }
       $font = New-Object Drawing.Font('Segoe UI', $size, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
       $g.DrawString($Placeholders[$k], $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF(0, 0, 1024, 660)), $sf)
       $font.Dispose()
@@ -453,7 +463,20 @@ function ReadClipboard {
   if (-not $line) { return "fail`nclipboard is empty" }
   $line = $line.Trim()
   if ($line.Length -gt 2048) { return "fail`nclipboard text is too long" }
+  # Only a valid image link is written to the cache folder; any other text
+  # (it could be a password) never leaves this process.
+  try { [void](CheckUrl $line (ReadSettings)) } catch { return "fail`nthe clipboard has no valid image link" }
   "ok`n$line"
+}
+
+# Clipboard answers and requests left over from an earlier session: an old
+# answer may hold a link, and an old request must not read the clipboard now.
+# A request younger than 15 s can belong to the key press that started this worker.
+function RemoveStaleClipFiles {
+  Get-ChildItem -LiteralPath $Base -Filter 'clip_*.res' -File | Remove-Item -Force -ErrorAction SilentlyContinue
+  $limit = (Get-Date).ToUniversalTime().AddSeconds(-15)
+  Get-ChildItem -LiteralPath $Base -Filter 'clip_*.req' -File |
+    Where-Object { $_.LastWriteTimeUtc -lt $limit } | Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
 function CleanReason([string]$m) {
@@ -465,6 +488,7 @@ function CleanReason([string]$m) {
 
 # --- main loop ----------------------------------------------------------------
 Log "worker started (pid $PID)"
+try { RemoveStaleClipFiles } catch { Log "old clipboard files not removed: $($_.Exception.Message)" }
 try { RemoveOldFiles } catch { Log "old cache files not removed: $($_.Exception.Message)" }
 try { MakePlaceholders } catch { Log "placeholders failed: $($_.Exception.Message)" }
 try { PruneCache } catch { Log "cache prune failed: $($_.Exception.Message)" }
@@ -508,8 +532,13 @@ try {
       $t0 = Get-Date
       try {
         $png = ProcessJob $id $url
-        $res = "ok`n$png"
-        Log ("{0} ok in {1:N1} s" -f $id, ((Get-Date) - $t0).TotalSeconds)
+        if ($png) {
+          $res = "ok`n$png"
+          Log ("{0} ok in {1:N1} s" -f $id, ((Get-Date) - $t0).TotalSeconds)
+        } else {
+          $res = "ask`nnot downloaded"
+          Log "$id not in the cache, download not allowed by the player"
+        }
       } catch {
         $reason = CleanReason $_.Exception.Message
         $res = "fail`n$reason"

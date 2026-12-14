@@ -66,13 +66,14 @@ function M.start(reason)
   launch()
 end
 
-local function finish(id, ok, value)
+-- status: "ok", "fail" or "ask" (not in the cache, and downloading was not allowed).
+local function finish(id, ok, value, status)
   local job = pending[id]
   if not job then return end
   pending[id] = nil
   by_url[job.key] = nil
   for _, cb in ipairs(job.callbacks) do
-    local okc, e = pcall(cb, ok, value)
+    local okc, e = pcall(cb, ok, value, status or (ok and "ok" or "fail"))
     if not okc then DCT.warn("image callback failed: %s", tostring(e)) end
   end
 end
@@ -106,6 +107,8 @@ local function poll()
       value = value and value:match("^%s*(.-)%s*$")
       if status == "ok" and value and value ~= "" then
         finish(id, true, value)
+      elseif status == "ask" then
+        finish(id, false, "not downloaded", "ask")
       else
         finish(id, false, value or "bad worker answer")
       end
@@ -154,11 +157,14 @@ function M.configure(settings)
 end
 
 -- Asks for the image of an already checked URL, cut to width/height = aspect
--- (with image_fit "fill"). cb(true, png_path) or cb(false, reason), later,
+-- (with image_fit "fill"). download = false: only from the cache, never from the
+-- internet. cb(true, png_path, "ok"), cb(false, reason, "fail") or
+-- cb(false, "not downloaded", "ask") (not cached and download false), later,
 -- from a timer.
-function M.request(url, aspect, cb)
+function M.request(url, aspect, download, cb)
   aspect = string.format("%.3f", math.min(3, math.max(0.3, tonumber(aspect) or 1.55)))
-  local key = url .. "|" .. aspect
+  local dl = download and "yes" or "no"
+  local key = url .. "|" .. aspect .. "|" .. dl
   local id = by_url[key]
   if id then
     table.insert(pending[id].callbacks, cb)
@@ -166,8 +172,9 @@ function M.request(url, aspect, cb)
   end
   seq = seq + 1
   id = string.format("%d_%d", os.time(), seq)
-  -- Line 1: the URL (checked again by the worker), line 2: the paper's shape.
-  local ok, e = write_atomic(path("job_" .. id .. ".url"), url .. "\naspect " .. aspect)
+  -- Line 1: the URL (checked again by the worker), line 2: the paper's shape,
+  -- line 3: whether the worker may download it (or only use its cache).
+  local ok, e = write_atomic(path("job_" .. id .. ".url"), url .. "\naspect " .. aspect .. "\ndownload " .. dl)
   if not ok then
     DCT.warn("cannot write download job: %s", tostring(e))
     pcall(cb, false, "cannot write to the mod's cache folder")

@@ -70,6 +70,9 @@ local fast_until = -1
 local textures = {}     -- "url|aspect" or "ui:<name>" -> texture
 local loading = {}      -- "url|aspect" -> true while the worker has it
 local toasted = {}      -- url -> true (one failure toast per URL per session)
+-- Links this player set or chose to load in this session. With load_others off,
+-- only these (and images already in the cache) are downloaded.
+local allowed = {}      -- url -> true
 local mode = nil        -- resize mode: { p, size, shape, orig_size, orig_shape, t } (see below)
 
 local valid = display.valid
@@ -157,7 +160,8 @@ local function texture_for(file, cache_key, context)
 end
 
 local function show_placeholder(p, kind)
-  local nm = kind == "empty" and ("empty_" .. lang .. "_" .. cfg.key) or (kind .. "_" .. lang)
+  local with_key = kind == "empty" or kind == "ask"
+  local nm = with_key and (kind .. "_" .. lang .. "_" .. cfg.key) or (kind .. "_" .. lang)
   local file = fetch.placeholder(nm)
   if not file then display.hide(p.handle); return false end
   local tex = texture_for(file, "ui:" .. nm, p.actor)
@@ -181,16 +185,25 @@ local function ensure_backing(p)
   end
 end
 
-local function on_result(url, img_key, ok, value)
+local function on_result(url, img_key, ok, value, status)
   loading[img_key] = nil
   local ctx
   each_poster(img_key, function(p) ctx = ctx or p.actor end)
+  if status == "ask" then
+    -- Not cached, and this player has not allowed downloading it (load_others off).
+    DCT.log("image from another player not loaded (waits for %s): %s", cfg.key, urls.short(url))
+    each_poster(img_key, function(p)
+      p.ask = true
+      show_placeholder(p, "ask")
+    end)
+    return
+  end
   if ok then
     if not ctx then return end   -- no poster shows this image (in this shape) any more
     local tex, err = texture_for(value, img_key, ctx)
     if tex then
       DCT.log("image ready for %s", urls.short(url))
-      each_poster(img_key, function(p) display.show(p.handle, tex) end)
+      each_poster(img_key, function(p) p.ask = nil; display.show(p.handle, tex) end)
       return
     end
     value = err
@@ -205,6 +218,7 @@ end
 
 -- Shows the image for `url` (nil = no URL on the board).
 local function apply_url(p, url)
+  p.ask = nil
   if url == nil then
     p.url, p.img_key = nil, nil
     p.empty_ok = not p.writing and show_placeholder(p, "empty")
@@ -229,8 +243,11 @@ local function apply_url(p, url)
   if not p.handle.tex then show_placeholder(p, "loading") end
   if loading[img_key] then return end
   loading[img_key] = true
-  DCT.log("downloading image for %s: %s (shape %s)", p.name, urls.short(clean), aspect)
-  fetch.request(clean, aspect, function(ok, value) on_result(clean, img_key, ok, value) end)
+  -- Downloading shows the image's website this player's IP address: with
+  -- load_others off only for links this player set or chose (the cache is fine).
+  local download = cfg.load_others or allowed[clean] == true
+  DCT.log("%s image for %s: %s (shape %s)", download and "downloading" or "cache only:", p.name, urls.short(clean), aspect)
+  fetch.request(clean, aspect, download, function(ok, value, status) on_result(clean, img_key, ok, value, status) end)
 end
 
 -- Reading the URL from the board -------------------------------------------------
@@ -352,6 +369,7 @@ local function write_url(p, url)
   local points = 0
   for _, pts in ipairs(parts) do points = points + #pts end
   local id = math.random(0x4000, 0x7F00)
+  allowed[url] = true   -- this player's own link
   p.writing = true
   p.writing_since = os.clock()
   p.saved_ok = nil   -- check the tag again afterwards
@@ -531,6 +549,15 @@ local function on_key()
   if not okl then DCT.warn("poster key: %s", tostring(p)); return end
   if not p then return end    -- not looking at a poster: the key does nothing
   if p.writing then toast(L().busy, 2); return end
+  -- A waiting image from another player (load_others off): the key loads it.
+  -- Pressing the key again later pastes a link as usual.
+  if p.ask and p.url then
+    allowed[p.url] = true
+    DCT.log("key %s on poster %s: loading the image from another player", cfg.key, p.name)
+    show_placeholder(p, "loading")
+    apply_url(p, p.url)
+    return
+  end
   DCT.log("key %s on poster %s (%.0f cm): reading the clipboard", cfg.key, p.name, dist)
   fetch.clipboard(function(ok, text)
     if not valid(p.actor) then return end

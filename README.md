@@ -53,6 +53,16 @@ attachment links, for example, expire after about a day, so other players (or yo
 - Changes only reach the game when you stand near the poster (within about 5 m), because the game ignores drawing on a
   wall sign from further away.
 
+## Privacy
+
+Every player's PC downloads a poster's image itself, straight from the website in the link. Like any website, that
+site sees the IP address of everyone who downloads from it. So in co-op, whoever controls the website of a link on a
+poster can see the IP addresses of all players in the game.
+
+If you don't want that, turn off **Load images from other players** (`load_others`). A new image that someone else put on
+a poster then shows *"Image from another player: look here and press V to load it"*, and nothing is downloaded until you
+do. Your own links, and images you already have in your cache, still show, because they need no download.
+
 ## Saves
 
 Posters are saved as wall signs that carry a poster mark, so saves always load, with or without the mod. Without the
@@ -70,7 +80,8 @@ A poster's link can come from another player, so the mod treats it as untrusted:
   fresh PNG before the game loads it.
 - The link is never put into a command line. Downloads run in a separate, hidden PowerShell process, so the game never
   waits for the internet.
-- Clipboard text that is not a valid link is refused and never written to a log.
+- The clipboard is only read when you press V while looking at a poster. Text that is not a valid image link is
+  refused by the download helper itself: it never reaches the game, a file or a log.
 
 ## Settings
 
@@ -83,6 +94,7 @@ the mod.
 | `language` | `auto` (like the game) | `auto`, `en`, `nl` |
 | `key` (paste link) | `V` | a letter or digit, not `E` |
 | `shape_key` | `F` | a letter or digit, not `E` |
+| `load_others` | `true` (load images other players set) | `true`, `false` (wait until you press V, see [Privacy](#privacy)) |
 | `image_fit` | `fill` (fill the poster, edges may be cut off) | `fill`, `fit` (whole image, white bars) |
 | `max_download_mb` | 8 | 1 to 32 |
 | `max_image_px` | 4096 | 256 to 8192 |
@@ -109,7 +121,3 @@ Delete the `PosterMod` folder. Posters stay in your saves as wall signs.
 
 [MIT](LICENSE). This mod only uses the game's own models and the DCT ModKit API; it adds no game assets and changes no
 game code.
-
----
-
-**Verwijderen:** verwijder de map `PosterMod`. Posters blijven als wandborden in je saves staan.
