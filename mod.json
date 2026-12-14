@@ -7,7 +7,7 @@
   "descriptions": {
     "nl": "Een Poster die je op muren bouwt. Hij toont een afbeelding van een URL, ook in co-op (elke speler heeft deze mod nodig)."
   },
-  "min_modkit": "0.2.1",
+  "min_modkit": "0.4.0",
   "multiplayer": "any",
   "settings": [
     { "key": "language", "type": "choice", "default": "auto",
