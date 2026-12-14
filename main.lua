@@ -1,4 +1,4 @@
--- Poster mod 0.4.8 (stage 6: settings list EN/NL, config.json, README, quieter log, old cache files removed).
+-- Poster mod 0.4.9 (fix: the white paper image was never made on a fresh install).
 -- Adds a "Poster" buildable (a wall sign with its own build definition) and
 -- shows an image from a URL on it. Downloads run in a separate hidden worker
 -- (worker.ps1), never on the game thread.
@@ -8,7 +8,7 @@
 --   run <name>   run _dev/<name>.lua, result -> _dev/<name>.out.txt
 --   dump         ModKit dump of settings and data assets -> DCTMods/_dump
 
-local VERSION = "0.4.8"
+local VERSION = "0.4.9"
 local dir = DCT.mod.dir
 local dev_dir = dir .. "/_dev"
 

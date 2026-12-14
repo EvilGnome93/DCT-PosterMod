@@ -402,7 +402,9 @@ function MakePlaceholders {
     $bmp.Dispose()
     Move-Item -LiteralPath $t -Destination $path -Force
   }
-  foreach ($c in @(@('backing', 240, 240, 236))) {
+  # The leading comma keeps this a list with ONE list in it; without it PowerShell
+  # flattens it and loops over 'backing', 240, ... (made "v2_b.png", then failed).
+  foreach ($c in @(,@('backing', 240, 240, 236))) {
     $path = Join-Path $Ui "v2_$($c[0]).png"
     if (Test-Path -LiteralPath $path) { continue }
     $bmp = New-Object Drawing.Bitmap(32, 32)

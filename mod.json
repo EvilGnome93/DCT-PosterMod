@@ -1,7 +1,7 @@
 {
   "id": "PosterMod",
   "name": "Poster",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "author": "EvilGnome93",
   "description": "A Poster you can build on walls. It shows an image from a URL, also in co-op (every player needs this mod).",
   "descriptions": {
