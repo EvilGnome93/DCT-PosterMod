@@ -7,7 +7,6 @@ its size and shape whenever you like. It works in co-op: everybody sees the same
 > player yet. Back up your saves before trying it, and please report problems in
 > [Issues](https://github.com/EvilGnome93/DCT-PosterMod/issues).
 
-*Nederlands: zie [onderaan](#nederlands).*
 
 ## Requirements
 
@@ -110,41 +109,5 @@ Delete the `PosterMod` folder. Posters stay in your saves as wall signs.
 game code.
 
 ---
-
-## Nederlands
-
-Een **Poster** die je op muren bouwt. Kopieer een afbeeldingslink, kijk naar de poster, druk op **V** en de afbeelding
-verschijnt. Formaat en vorm pas je aan wanneer je wilt. Werkt in co-op: iedereen ziet dezelfde afbeelding.
-
-> **Experimenteel.** Getest in singleplayer; co-op is nog niet met een tweede speler getest. Maak eerst een back-up van
-> je saves.
-
-**Nodig:** UE4SS 4.0.0, DCT ModKit 0.2.1 of nieuwer, Windows 10/11. **In co-op heeft elke speler deze mod nodig**
-(dezelfde versie).
-
-**Installeren:** download de ZIP bij [Releases](https://github.com/EvilGnome93/DCT-PosterMod/releases) en pak hem uit
-zodat je `DataCenter Tycoon\DCTMods\PosterMod\mod.json` krijgt. Maak eerst een
-back-up van je saves (`%LOCALAPPDATA%\AITycoon\Saved\SaveGames`).
-
-**Gebruik:**
-
-- Bouwmenu → **Poster**: plaats hem op een muur, net als een wandbord.
-- Kopieer een afbeeldingslink, kijk naar de poster en druk op **V**.
-- **E** op een poster: formaat wijzigen met het **muiswiel** of **pijl omhoog/omlaag** (40 tot 250 %). **E** of
-  **linksklik** bewaart, **rechtsklik** annuleert.
-- **F** op een poster: volgende vorm (liggend, staand, vierkant).
-
-**Links:** PNG, JPEG, GIF en BMP (geen WebP). Gebruik een link die online blijft: Discord-bijlagen verlopen na ongeveer
-een dag.
-
-**Co-op:** iedereen mag elke poster aanpassen. Link, formaat en vorm staan op de poster zelf, het spel stuurt ze naar
-alle spelers. Elke pc downloadt de afbeelding zelf met dezelfde veiligheidscontroles. Je moet binnen ongeveer 5 m van de
-poster staan om hem te wijzigen.
-
-**Veiligheid:** alleen http/https, geen lokale of privé-adressen, maximaal 8 MB, 4096 × 4096 pixels en 15 seconden, en
-alleen echte afbeeldingen. De link komt nooit in een opdrachtregel terecht.
-
-**Instellingen:** via de DCT Launcher (Nederlands of Engels) of in `config.json`; zie de tabel hierboven. Herstart het
-spel na een wijziging.
 
 **Verwijderen:** verwijder de map `PosterMod`. Posters blijven als wandborden in je saves staan.
