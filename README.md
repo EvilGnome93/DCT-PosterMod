@@ -1,4 +1,6 @@
 # DCT-PosterMod: Poster for DataCenter Tycoon
+<img width="2191" height="571" alt="image" src="https://github.com/user-attachments/assets/b46b7989-f41a-4b28-bd9d-0681ad54ad98" />
+
 
 A **Poster** you can build on walls. Copy an image link, look at the poster, press **V**, and the image appears. Change
 its size and shape whenever you like. It works in co-op: everybody sees the same image.
