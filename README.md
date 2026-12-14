@@ -12,7 +12,7 @@ its size and shape whenever you like. It works in co-op: everybody sees the same
 
 - DataCenter Tycoon (Steam, Windows)
 - [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) 4.0.0
-- [DCT ModKit](https://github.com/MajinBarx/DCTModKit) 0.2.1 or newer
+- [DCT ModKit](https://github.com/MajinBarx/DCTModKit) 0.4.0 or newer
 - Windows 10 or 11 (the mod uses the built-in PowerShell and `curl.exe` to download images)
 - **Co-op: every player needs this mod**, in the same version
 
