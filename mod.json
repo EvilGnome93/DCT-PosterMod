@@ -1,0 +1,58 @@
+{
+  "id": "PosterMod",
+  "name": "Poster",
+  "version": "0.4.8",
+  "author": "EvilGnome93",
+  "description": "A Poster you can build on walls. It shows an image from a URL, also in co-op (every player needs this mod).",
+  "descriptions": {
+    "nl": "Een Poster die je op muren bouwt. Hij toont een afbeelding van een URL, ook in co-op (elke speler heeft deze mod nodig)."
+  },
+  "min_modkit": "0.2.1",
+  "multiplayer": "any",
+  "settings": [
+    { "key": "language", "type": "choice", "default": "auto",
+      "label": { "en": "Language", "nl": "Taal" },
+      "options": [
+        { "value": "auto", "label": { "en": "Like the game", "nl": "Zoals het spel" } },
+        { "value": "en", "label": { "en": "English", "nl": "Engels" } },
+        { "value": "nl", "label": { "en": "Dutch", "nl": "Nederlands" } }
+      ] },
+    { "key": "key", "type": "key", "default": "V",
+      "label": { "en": "Paste link key", "nl": "Toets link plakken" },
+      "help": { "en": "Look at a Poster and press this key to show the image link from your clipboard. Not E (the game's interact key).",
+                "nl": "Kijk naar een Poster en druk op deze toets om de afbeeldingslink van je klembord te tonen. Niet E (de interactietoets van het spel)." } },
+    { "key": "shape_key", "type": "key", "default": "F",
+      "label": { "en": "Shape key", "nl": "Toets vorm" },
+      "help": { "en": "Look at a Poster and press this key for the next shape: landscape, portrait, square. E changes the size.",
+                "nl": "Kijk naar een Poster en druk op deze toets voor de volgende vorm: liggend, staand, vierkant. E wijzigt het formaat." } },
+    { "key": "image_fit", "type": "choice", "default": "fill",
+      "label": { "en": "Image fit", "nl": "Afbeelding passen" },
+      "options": [
+        { "value": "fill", "label": { "en": "Fill the poster (edges may be cut off)", "nl": "Poster vullen (randen kunnen wegvallen)" } },
+        { "value": "fit", "label": { "en": "Whole image (white bars)", "nl": "Hele afbeelding (witte randen)" } }
+      ] },
+    { "key": "max_download_mb", "type": "number", "default": 8, "min": 1, "max": 32, "step": 1, "unit": "MB",
+      "label": { "en": "Largest download", "nl": "Grootste download" },
+      "help": { "en": "Bigger image files are refused.", "nl": "Grotere afbeeldingsbestanden worden geweigerd." } },
+    { "key": "max_image_px", "type": "number", "default": 4096, "min": 256, "max": 8192, "step": 256, "unit": "px",
+      "label": { "en": "Largest image size", "nl": "Grootste afbeelding" },
+      "help": { "en": "Images wider or taller than this are refused.", "nl": "Afbeeldingen die breder of hoger zijn worden geweigerd." } },
+    { "key": "max_texture_px", "type": "number", "default": 1024, "min": 256, "max": 2048, "step": 256, "unit": "px",
+      "label": { "en": "Poster sharpness", "nl": "Scherpte van de poster" },
+      "help": { "en": "Images are scaled down to this size. Higher is sharper but uses more video memory.",
+                "nl": "Afbeeldingen worden naar dit formaat verkleind. Hoger is scherper maar kost meer videogeheugen." } },
+    { "key": "timeout_s", "type": "number", "default": 15, "min": 3, "max": 60, "step": 1, "unit": "s",
+      "label": { "en": "Download timeout", "nl": "Maximale downloadtijd" } },
+    { "key": "max_redirects", "type": "number", "default": 3, "min": 0, "max": 5, "step": 1,
+      "label": { "en": "Redirects allowed", "nl": "Toegestane doorverwijzingen" },
+      "help": { "en": "Every redirect is checked again (http/https only, no local or private addresses).",
+                "nl": "Elke doorverwijzing wordt opnieuw gecontroleerd (alleen http/https, geen lokale of privé-adressen)." } },
+    { "key": "max_url_length", "type": "number", "default": 512, "min": 32, "max": 2048, "step": 32,
+      "label": { "en": "Longest link", "nl": "Langste link" },
+      "help": { "en": "In characters. Longer links are refused.", "nl": "In tekens. Langere links worden geweigerd." } },
+    { "key": "cache_mb", "type": "number", "default": 200, "min": 10, "max": 2000, "step": 10, "unit": "MB",
+      "label": { "en": "Image cache", "nl": "Afbeeldingscache" },
+      "help": { "en": "Downloaded images kept on disk; the oldest are removed first.",
+                "nl": "Gedownloade afbeeldingen op schijf; de oudste worden eerst verwijderd." } }
+  ]
+}

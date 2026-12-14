@@ -1,0 +1,13 @@
+{
+  "language": "auto",
+  "key": "V",
+  "shape_key": "F",
+  "image_fit": "fill",
+  "max_download_mb": 8,
+  "max_image_px": 4096,
+  "max_texture_px": 1024,
+  "timeout_s": 15,
+  "max_redirects": 3,
+  "max_url_length": 512,
+  "cache_mb": 200
+}

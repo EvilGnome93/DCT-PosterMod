@@ -1,0 +1,6 @@
+# Local development probes
+_dev/
+
+# Downloaded images, worker state and logs (made by the mod); the folder itself stays
+cache/*
+!cache/keep.txt
