@@ -13,7 +13,8 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2
 
-$Base = Join-Path $PSScriptRoot 'cache'
+# This script is in <mod folder>\scripts; everything it writes goes to <mod folder>\cache.
+$Base = Join-Path (Split-Path $PSScriptRoot -Parent) 'cache'
 $Img  = Join-Path $Base 'img'
 $Tmp  = Join-Path $Base 'tmp'
 $Ui   = Join-Path $Base 'ui'
@@ -277,30 +278,44 @@ function Sha([string]$t) {
   try { -join ($sha.ComputeHash($Utf8.GetBytes($t)) | ForEach-Object { $_.ToString('x2') }) } finally { $sha.Dispose() }
 }
 
-# Returns the PNG path, or '' when the image is not cached and the job says
-# "download no" (the player has not allowed this download).
+# Returns @{ ask; file }: the image as PNG, or (ask = true) a card that names the
+# website, when the image is not cached and the job says "download no" (the
+# player has not allowed this download).
 function ProcessJob([string]$id, [string]$job) {
   $s = ReadSettings
   # Line 1: the URL. Optional lines: "aspect <width/height>" of the poster paper
-  # (for the "fill" crop) and "download yes|no". Anything else is ignored.
+  # (for the "fill" crop), "download yes|no" and "lang en|nl" (for the card).
+  # Anything else is ignored.
   $lines = "$job" -split "`r?`n"
   $url = "$($lines[0])".Trim()
   $download = $true
+  $lang = 'en'
   foreach ($line in @($lines | Select-Object -Skip 1)) {
     if ($line -match '^aspect ([0-9]{1,2}(\.[0-9]{1,4})?)$') {
       $s.fill_aspect = [math]::Round((Clamp $Matches[1] 0.3 3 1.55), 3)
     } elseif ($line -ceq 'download no') {
       $download = $false
+    } elseif ($line -ceq 'lang nl') {
+      $lang = 'nl'
     }
   }
   # Separate files per fit mode, so changing the setting never shows an old shape.
-  $png = Join-Path $Img ((Sha $url) + $(if ($s.image_fit -eq 'fill') { "_fill$([int]($s.fill_aspect * 1000)).png" } else { '.png' }))
+  $sha = Sha $url
+  $png = Join-Path $Img ($sha + $(if ($s.image_fit -eq 'fill') { "_fill$([int]($s.fill_aspect * 1000)).png" } else { '.png' }))
   if (Test-Path -LiteralPath $png) {
     ([IO.FileInfo]$png).LastWriteTimeUtc = [DateTime]::UtcNow
-    return $png
+    return @{ ask = $false; file = $png }
   }
-  if (-not $download) { return '' }
+  # The file as it was downloaded: another shape is cut from it without
+  # contacting the website again. ConvertImage checks it again like a new file.
+  $src = Join-Path $Img "$sha.src"
+  if (Test-Path -LiteralPath $src) {
+    ConvertImage $src $png $s
+    ([IO.FileInfo]$src).LastWriteTimeUtc = [DateTime]::UtcNow
+    return @{ ask = $false; file = $png }
+  }
   $uri = CheckUrl $url $s
+  if (-not $download) { return @{ ask = $true; file = (MakeAskCard $uri.IdnHost $lang $s.key) } }
   $raw = Join-Path $Tmp "$id.bin"
   try {
     for ($hop = 0; ; $hop++) {
@@ -317,8 +332,9 @@ function ProcessJob([string]$id, [string]$job) {
       break
     }
     ConvertImage $raw $png $s
+    Move-Item -LiteralPath $raw -Destination $src -Force
   } finally { Remove-Item -LiteralPath $raw -Force -ErrorAction SilentlyContinue }
-  $png
+  @{ ask = $false; file = $png }
 }
 
 # --- placeholders and cache upkeep -----------------------------------------------
@@ -359,20 +375,10 @@ function MakeDuctTape([string]$path) {
   } finally { $bmp.Dispose() }
 }
 
-function MakePlaceholders {
-  $key = (ReadSettings).key
-  $Placeholders = @{
-    'loading_en' = 'Loading image...'; 'failed_en' = 'Image failed'
-    'loading_nl' = 'Afbeelding laden...'; 'failed_nl' = 'Afbeelding mislukt'
-    "empty_en_$key" = "Copy an image link,`nlook here and press $key"
-    "empty_nl_$key" = "Kopieer een afbeeldingslink,`nkijk hier en druk op $key"
-    "ask_en_$key" = "Image from another player:`nlook here and press $key to load it"
-    "ask_nl_$key" = "Afbeelding van een andere speler:`nkijk hier en druk op $key om te laden"
-  }
-  foreach ($k in $Placeholders.Keys) {
-    $path = Join-Path $Ui "v2_$k.png"
-    if (Test-Path -LiteralPath $path) { continue }
-    $bmp = New-Object Drawing.Bitmap(1024, 660)
+# A dark card with white text; the text gets smaller until it fits.
+function DrawCard([string]$path, [string]$text, [int]$size) {
+  $bmp = New-Object Drawing.Bitmap(1024, 660)
+  try {
     $g = [Drawing.Graphics]::FromImage($bmp)
     try {
       $g.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
@@ -383,15 +389,48 @@ function MakePlaceholders {
       $sf = New-Object Drawing.StringFormat
       $sf.Alignment = [Drawing.StringAlignment]::Center
       $sf.LineAlignment = [Drawing.StringAlignment]::Center
-      $size = if ($k.StartsWith('ask')) { 52 } elseif ($k.StartsWith('empty')) { 60 } else { 84 }
-      $font = New-Object Drawing.Font('Segoe UI', $size, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
-      $g.DrawString($Placeholders[$k], $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF(0, 0, 1024, 660)), $sf)
+      while ($true) {
+        $font = New-Object Drawing.Font('Segoe UI', $size, [Drawing.FontStyle]::Bold, [Drawing.GraphicsUnit]::Pixel)
+        if ($size -le 20 -or $g.MeasureString($text, $font).Width -le 930) { break }
+        $font.Dispose()
+        $size -= 4
+      }
+      $g.DrawString($text, $font, [Drawing.Brushes]::White, (New-Object Drawing.RectangleF(0, 0, 1024, 660)), $sf)
       $font.Dispose()
     } finally { $g.Dispose() }
     $t = "$path.tmp"
     $bmp.Save($t, [Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    Move-Item -LiteralPath $t -Destination $path -Force
+  } finally { $bmp.Dispose() }
+  Move-Item -LiteralPath $t -Destination $path -Force
+}
+
+# The card on a poster whose image waits for this player's OK. It names the
+# website, so the player can decide. The host name comes from CheckUrl (plain
+# ASCII; look-alike letters show as xn--...). Of a long one the end is shown:
+# that is the part that says whose website it is.
+function MakeAskCard([string]$site, [string]$lang, [string]$key) {
+  $path = Join-Path $Ui ("v2_ask_{0}_{1}_{2}.png" -f $lang, $key, (Sha $site).Substring(0, 16))
+  if (-not (Test-Path -LiteralPath $path)) {
+    if ($site.Length -gt 40) { $site = '...' + $site.Substring($site.Length - 37) }
+    $text = if ($lang -eq 'nl') { "Afbeelding van`n$site`n`nKijk hier en druk op $key`nom te laden" }
+            else { "Image from`n$site`n`nLook here and press $key`nto load it" }
+    DrawCard $path $text 60
+  }
+  $path
+}
+
+function MakePlaceholders {
+  $key = (ReadSettings).key
+  $Placeholders = @{
+    'loading_en' = 'Loading image...'; 'failed_en' = 'Image failed'
+    'loading_nl' = 'Afbeelding laden...'; 'failed_nl' = 'Afbeelding mislukt'
+    "empty_en_$key" = "Copy an image link,`nlook here and press $key"
+    "empty_nl_$key" = "Kopieer een afbeeldingslink,`nkijk hier en druk op $key"
+  }
+  foreach ($k in $Placeholders.Keys) {
+    $path = Join-Path $Ui "v2_$k.png"
+    if (Test-Path -LiteralPath $path) { continue }
+    DrawCard $path $Placeholders[$k] $(if ($k.StartsWith('empty')) { 60 } else { 84 })
   }
   # Plain colours: the paper behind the image, and the tape on the corners.
   $path = Join-Path $Ui 'v2_ducttape.png'
@@ -428,10 +467,11 @@ function MakePlaceholders {
   }
 }
 
-# Placeholder images of older mod versions (v1_*, the black tape, a test image).
+# Placeholder images of older mod versions (v1_*, the black tape, a test image)
+# and the website cards of earlier sessions (made again when needed).
 # Only files directly in the mod's own cache folders, never anything else.
 function RemoveOldFiles {
-  $old = @(Get-ChildItem -LiteralPath $Ui -Filter '*.png' -File | Where-Object { -not $_.Name.StartsWith('v2_') })
+  $old = @(Get-ChildItem -LiteralPath $Ui -Filter '*.png' -File | Where-Object { -not $_.Name.StartsWith('v2_') -or $_.Name.StartsWith('v2_ask_') })
   foreach ($n in @('v2_b.png', 'v2_tape.png')) {
     $f = Join-Path $Ui $n
     if (Test-Path -LiteralPath $f) { $old += Get-Item -LiteralPath $f }
@@ -444,7 +484,7 @@ function RemoveOldFiles {
 
 function PruneCache {
   $s = ReadSettings
-  $files = @(Get-ChildItem -LiteralPath $Img -Filter '*.png' -File | Sort-Object LastWriteTimeUtc -Descending)
+  $files = @(Get-ChildItem -LiteralPath $Img -File | Sort-Object LastWriteTimeUtc -Descending)
   $total = 0L
   foreach ($f in $files) {
     $total += $f.Length
@@ -531,12 +571,12 @@ try {
       Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue
       $t0 = Get-Date
       try {
-        $png = ProcessJob $id $url
-        if ($png) {
-          $res = "ok`n$png"
+        $r = ProcessJob $id $url
+        if (-not $r.ask) {
+          $res = "ok`n$($r.file)"
           Log ("{0} ok in {1:N1} s" -f $id, ((Get-Date) - $t0).TotalSeconds)
         } else {
-          $res = "ask`nnot downloaded"
+          $res = "ask`n$($r.file)"
           Log "$id not in the cache, download not allowed by the player"
         }
       } catch {

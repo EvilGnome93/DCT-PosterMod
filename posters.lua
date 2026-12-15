@@ -124,10 +124,19 @@ local function toast(msg, kind)
   if okt then pcall(function() sub:PushNotification(ft, kind or 0) end) end
 end
 
+-- The controller of the player at this PC. Remembered for half a second: resize
+-- mode asks every few ms, and since ModKit 0.5.1 a search also checks the world.
+local my_pc, my_pc_until = nil, 0
 local function local_pc()
+  local now = os.clock()
+  if my_pc and now < my_pc_until and valid(my_pc) then return my_pc end
+  my_pc = nil
   for _, pc in ipairs(DCT.find_all("DCTPlayerController") or {}) do
     local ok, is_local = pcall(function() return pc:IsLocalController() end)
-    if ok and is_local then return pc end
+    if ok and is_local then
+      my_pc, my_pc_until = pc, now + 0.5
+      return pc
+    end
   end
   return nil
 end
@@ -160,8 +169,7 @@ local function texture_for(file, cache_key, context)
 end
 
 local function show_placeholder(p, kind)
-  local with_key = kind == "empty" or kind == "ask"
-  local nm = with_key and (kind .. "_" .. lang .. "_" .. cfg.key) or (kind .. "_" .. lang)
+  local nm = kind == "empty" and ("empty_" .. lang .. "_" .. cfg.key) or (kind .. "_" .. lang)
   local file = fetch.placeholder(nm)
   if not file then display.hide(p.handle); return false end
   local tex = texture_for(file, "ui:" .. nm, p.actor)
@@ -190,11 +198,13 @@ local function on_result(url, img_key, ok, value, status)
   local ctx
   each_poster(img_key, function(p) ctx = ctx or p.actor end)
   if status == "ask" then
-    -- Not cached, and this player has not allowed downloading it (load_others off).
-    DCT.log("image from another player not loaded (waits for %s): %s", cfg.key, urls.short(url))
+    -- Not cached, and this player has not allowed downloading it (load_others
+    -- off). `value` is a card that names the website, so the player can decide.
+    DCT.log("image not loaded, waits for %s: %s", cfg.key, urls.short(url))
+    local card = ctx and value and texture_for(value, "ui:" .. value, ctx)
     each_poster(img_key, function(p)
       p.ask = true
-      show_placeholder(p, "ask")
+      if card then display.show(p.handle, card) else display.hide(p.handle) end
     end)
     return
   end
@@ -247,7 +257,7 @@ local function apply_url(p, url)
   -- load_others off only for links this player set or chose (the cache is fine).
   local download = cfg.load_others or allowed[clean] == true
   DCT.log("%s image for %s: %s (shape %s)", download and "downloading" or "cache only:", p.name, urls.short(clean), aspect)
-  fetch.request(clean, aspect, download, function(ok, value, status) on_result(clean, img_key, ok, value, status) end)
+  fetch.request(clean, aspect, download, lang, function(ok, value, status) on_result(clean, img_key, ok, value, status) end)
 end
 
 -- Reading the URL from the board -------------------------------------------------
@@ -549,11 +559,11 @@ local function on_key()
   if not okl then DCT.warn("poster key: %s", tostring(p)); return end
   if not p then return end    -- not looking at a poster: the key does nothing
   if p.writing then toast(L().busy, 2); return end
-  -- A waiting image from another player (load_others off): the key loads it.
+  -- A waiting image (load_others off, see on_result): the key loads it.
   -- Pressing the key again later pastes a link as usual.
   if p.ask and p.url then
     allowed[p.url] = true
-    DCT.log("key %s on poster %s: loading the image from another player", cfg.key, p.name)
+    DCT.log("key %s on poster %s: loading the waiting image", cfg.key, p.name)
     show_placeholder(p, "loading")
     apply_url(p, p.url)
     return

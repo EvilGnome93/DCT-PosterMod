@@ -2,7 +2,7 @@
   "language": "auto",
   "key": "V",
   "shape_key": "F",
-  "load_others": true,
+  "load_others": false,
   "image_fit": "fill",
   "max_download_mb": 8,
   "max_image_px": 4096,

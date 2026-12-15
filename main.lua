@@ -1,9 +1,9 @@
--- Poster mod 0.5.0 (setting load_others, clipboard checked in the worker, no developer hook).
+-- Poster mod 1.0.0 (worker in scripts/, images of other players only after a key press, ModKit 0.6.0).
 -- Adds a "Poster" buildable (a wall sign with its own build definition) and
 -- shows an image from a URL on it. Downloads run in a separate hidden worker
--- (worker.ps1), never on the game thread.
+-- (scripts/worker.ps1), never on the game thread.
 
-local VERSION = "0.5.0"
+local VERSION = "1.0.0"
 local dir = DCT.mod.dir
 
 -- Poster definition --------------------------------------------------------
@@ -103,10 +103,10 @@ local DEFAULTS = {
   shape_key = "F",        -- look at a Poster and press this for the next shape (E = size)
   image_fit = "fill",     -- fill: cover the whole white face (edges cut off); fit: whole image, white bars
   -- Download images that other players put on posters. Each download shows the
-  -- image's website this player's IP address. Off: a new image from someone else
-  -- waits until this player presses the key on it (own links and cached images
-  -- still show, they need no download).
-  load_others = true,
+  -- image's website this player's IP address. Off (default): a new image from
+  -- someone else waits until this player presses the key on it (own links and
+  -- images already in the cache still show).
+  load_others = false,
 }
 local LIMITS = {
   max_url_length = { 32, 2048 }, max_download_mb = { 1, 32 }, max_image_px = { 256, 8192 },
@@ -131,9 +131,8 @@ local function load_settings()
   if s.key == "E" then s.key = "V" end
   if s.shape_key == s.key then s.shape_key = s.key == "F" and "G" or "F" end
   s.image_fit = tostring(s.image_fit):lower() == "fit" and "fit" or "fill"
-  -- Only an explicit "off" turns it off; anything unreadable keeps the default.
-  local lo = s.load_others
-  s.load_others = not (lo == false or lo == 0 or tostring(lo):lower() == "false")
+  -- Only an explicit "on" turns it on; anything unreadable keeps the default.
+  s.load_others = tostring(s.load_others):lower() == "true"
   return s
 end
 

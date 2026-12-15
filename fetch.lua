@@ -1,4 +1,4 @@
--- Talks to the download worker (worker.ps1) through files in cache\.
+-- Talks to the download worker (scripts/worker.ps1) through files in cache\.
 -- Nothing here blocks: jobs are files, results are polled on a game-thread timer.
 local timer = require("timer")
 local M = {}
@@ -38,7 +38,7 @@ local function worker_alive()
 end
 
 local function launch()
-  local ps1 = (dir .. "/worker.ps1"):gsub("/", "\\")
+  local ps1 = (dir .. "/scripts/worker.ps1"):gsub("/", "\\")
   -- The path is the game's install folder (not user input); still refuse
   -- anything cmd.exe could treat specially inside quotes.
   if ps1:find('[%%"\r\n]') then
@@ -108,7 +108,7 @@ local function poll()
       if status == "ok" and value and value ~= "" then
         finish(id, true, value)
       elseif status == "ask" then
-        finish(id, false, "not downloaded", "ask")
+        finish(id, false, value, "ask")   -- value: a card that names the website
       else
         finish(id, false, value or "bad worker answer")
       end
@@ -159,9 +159,9 @@ end
 -- Asks for the image of an already checked URL, cut to width/height = aspect
 -- (with image_fit "fill"). download = false: only from the cache, never from the
 -- internet. cb(true, png_path, "ok"), cb(false, reason, "fail") or
--- cb(false, "not downloaded", "ask") (not cached and download false), later,
--- from a timer.
-function M.request(url, aspect, download, cb)
+-- cb(false, card_path, "ask") (not cached and download false; the card names the
+-- website, in `lang`), later, from a timer.
+function M.request(url, aspect, download, lang, cb)
   aspect = string.format("%.3f", math.min(3, math.max(0.3, tonumber(aspect) or 1.55)))
   local dl = download and "yes" or "no"
   local key = url .. "|" .. aspect .. "|" .. dl
@@ -173,8 +173,10 @@ function M.request(url, aspect, download, cb)
   seq = seq + 1
   id = string.format("%d_%d", os.time(), seq)
   -- Line 1: the URL (checked again by the worker), line 2: the paper's shape,
-  -- line 3: whether the worker may download it (or only use its cache).
-  local ok, e = write_atomic(path("job_" .. id .. ".url"), url .. "\naspect " .. aspect .. "\ndownload " .. dl)
+  -- line 3: whether the worker may download it (or only use its cache),
+  -- line 4: the language of the card if it may not.
+  local ok, e = write_atomic(path("job_" .. id .. ".url"),
+    url .. "\naspect " .. aspect .. "\ndownload " .. dl .. "\nlang " .. (lang == "nl" and "nl" or "en"))
   if not ok then
     DCT.warn("cannot write download job: %s", tostring(e))
     pcall(cb, false, "cannot write to the mod's cache folder")

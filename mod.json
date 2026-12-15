@@ -1,13 +1,14 @@
 {
   "id": "PosterMod",
   "name": "Poster",
-  "version": "0.5.0",
+  "version": "1.0.0",
   "author": "EvilGnome93",
-  "description": "A Poster you can build on walls. It shows an image from a URL, also in co-op (every player needs this mod).",
+  "description": "A Poster you can build on walls. It shows an image from a link, also in co-op (every player needs this mod). The mod starts a PowerShell script in the background that downloads these images and reads the link from your clipboard when you press V.",
   "descriptions": {
-    "nl": "Een Poster die je op muren bouwt. Hij toont een afbeelding van een URL, ook in co-op (elke speler heeft deze mod nodig)."
+    "nl": "Een Poster die je op muren bouwt. Hij toont een afbeelding van een link, ook in co-op (elke speler heeft deze mod nodig). De mod start op de achtergrond een PowerShell-script dat deze afbeeldingen downloadt en de link van je klembord leest als je op V drukt.",
+    "de": "Ein Poster, das du an Wände baust. Es zeigt ein Bild von einem Link, auch im Koop (jeder Spieler braucht diese Mod). Die Mod startet im Hintergrund ein PowerShell-Skript, das diese Bilder herunterlädt und den Link aus deiner Zwischenablage liest, wenn du V drückst."
   },
-  "min_modkit": "0.4.0",
+  "min_modkit": "0.6.0",
   "multiplayer": "any",
   "settings": [
     { "key": "language", "type": "choice", "default": "auto",
@@ -25,10 +26,10 @@
       "label": { "en": "Shape key", "nl": "Toets vorm" },
       "help": { "en": "Look at a Poster and press this key for the next shape: landscape, portrait, square. E changes the size.",
                 "nl": "Kijk naar een Poster en druk op deze toets voor de volgende vorm: liggend, staand, vierkant. E wijzigt het formaat." } },
-    { "key": "load_others", "type": "bool", "default": true,
+    { "key": "load_others", "type": "bool", "default": false,
       "label": { "en": "Load images from other players", "nl": "Afbeeldingen van andere spelers laden" },
-      "help": { "en": "Your PC downloads every poster image itself, so the image's website sees your IP address. Off: a new image someone else set waits until you look at it and press the paste link key. Your own links and images you already have still show.",
-                "nl": "Je pc downloadt elke posterafbeelding zelf, dus de website van de afbeelding ziet je IP-adres. Uit: een nieuwe afbeelding van een ander wacht tot je ernaar kijkt en op de toets link plakken drukt. Je eigen links en afbeeldingen die je al hebt blijven zichtbaar." } },
+      "help": { "en": "Your PC downloads every poster image itself, so the image's website sees your IP address. Off: a new image shows the name of its website first and waits until you look at it and press the paste link key. Links you paste yourself and images you already have still show.",
+                "nl": "Je pc downloadt elke posterafbeelding zelf, dus de website van de afbeelding ziet je IP-adres. Uit: een nieuwe afbeelding toont eerst de naam van de website en wacht tot je ernaar kijkt en op de toets link plakken drukt. Links die je zelf plakt en afbeeldingen die je al hebt blijven zichtbaar." } },
     { "key": "image_fit", "type": "choice", "default": "fill",
       "label": { "en": "Image fit", "nl": "Afbeelding passen" },
       "options": [

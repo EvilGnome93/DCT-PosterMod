@@ -5,8 +5,8 @@
 A **Poster** you can build on walls. Copy an image link, look at the poster, press **V**, and the image appears. Change
 its size and shape whenever you like. It works in co-op: everybody sees the same image.
 
-> **Experimental.** Tested in single player. Co-op is built for and should work, but has not been tested with a second
-> player yet. Back up your saves before trying it, and please report problems in
+> **Co-op is not tested yet.** It is built for and should work, but nobody has tried it with a second player so far.
+> Back up your saves before trying the mod, and please report problems in
 > [Issues](https://github.com/EvilGnome93/DCT-PosterMod/issues).
 
 
@@ -14,8 +14,9 @@ its size and shape whenever you like. It works in co-op: everybody sees the same
 
 - DataCenter Tycoon (Steam, Windows)
 - [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) 4.0.0
-- [DCT ModKit](https://github.com/MajinBarx/DCTModKit) 0.4.0 or newer
-- Windows 10 or 11 (the mod uses the built-in PowerShell and `curl.exe` to download images)
+- [DCT ModKit](https://github.com/MajinBarx/DCTModKit) 0.6.0 or newer
+- Windows 10 or 11. The mod starts a PowerShell script (`scripts\worker.ps1`) in the background. It downloads the images
+  with Windows' own `curl.exe` and reads the link from your clipboard when you press V
 - **Co-op: every player needs this mod**, in the same version
 
 ## Installing
@@ -59,9 +60,13 @@ Every player's PC downloads a poster's image itself, straight from the website i
 site sees the IP address of everyone who downloads from it. So in co-op, whoever controls the website of a link on a
 poster can see the IP addresses of all players in the game.
 
-If you don't want that, turn off **Load images from other players** (`load_others`). A new image that someone else put on
-a poster then shows *"Image from another player: look here and press V to load it"*, and nothing is downloaded until you
-do. Your own links, and images you already have in your cache, still show, because they need no download.
+That is why a new image does not load by itself. The poster first shows the name of the website, for example
+*"Image from i.imgur.com: look here and press V to load it"*, and nothing is downloaded until you do. Links you paste
+yourself load right away, and images that are already in your cache still show. The cache is cleaned when it gets too
+big, so an older image of your own can ask again after a restart.
+
+If you only play alone or with people you trust, turn on **Load images from other players** (`load_others`) to load
+everything by itself. Version 0.5.0 had this on by default; if you keep your old `config.json`, it stays on.
 
 ## Saves
 
@@ -78,7 +83,8 @@ A poster's link can come from another player, so the mod treats it as untrusted:
   redirect is checked again.
 - At most 8 MB, 4096 × 4096 pixels and 15 seconds per download. The file must really be an image; it is converted to a
   fresh PNG before the game loads it.
-- The link is never put into a command line. Downloads run in a separate, hidden PowerShell process, so the game never
+- The link is never put into a command line. Downloads run in a separate, hidden PowerShell process
+  (`scripts\worker.ps1`, stops together with the game), so the game never
   waits for the internet.
 - The clipboard is only read when you press V while looking at a poster. Text that is not a valid image link is
   refused by the download helper itself: it never reaches the game, a file or a log.
@@ -94,7 +100,7 @@ the mod.
 | `language` | `auto` (like the game) | `auto`, `en`, `nl` |
 | `key` (paste link) | `V` | a letter or digit, not `E` |
 | `shape_key` | `F` | a letter or digit, not `E` |
-| `load_others` | `true` (load images other players set) | `true`, `false` (wait until you press V, see [Privacy](#privacy)) |
+| `load_others` | `false` (wait until you press V, see [Privacy](#privacy)) | `true` (load images of other players by itself), `false` |
 | `image_fit` | `fill` (fill the poster, edges may be cut off) | `fill`, `fit` (whole image, white bars) |
 | `max_download_mb` | 8 | 1 to 32 |
 | `max_image_px` | 4096 | 256 to 8192 |
