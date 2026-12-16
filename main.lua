@@ -1,9 +1,9 @@
--- Poster mod 1.0.0 (worker in scripts/, images of other players only after a key press, ModKit 0.6.0).
+-- Poster mod 1.0.1 (worker in scripts/, images of other players only after a key press, ModKit 0.6.0).
 -- Adds a "Poster" buildable (a wall sign with its own build definition) and
 -- shows an image from a URL on it. Downloads run in a separate hidden worker
 -- (scripts/worker.ps1), never on the game thread.
 
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local dir = DCT.mod.dir
 
 -- Poster definition --------------------------------------------------------
@@ -20,6 +20,7 @@ local TEXTS = {
 }
 local t_start = os.clock()
 local def_done, def_last_reason = false, nil
+local worker_started = false
 -- Loading assets ourselves only after the first map load (the main menu):
 -- during engine start-up it is not safe.
 local may_load = false
@@ -66,9 +67,10 @@ end)
 -- definition is there (so we are in a save, not the main menu), it may load the
 -- catalog itself. Never from a creation hook (deadlock) or the main menu (froze).
 timer.every(50, function()
-  if def_done then return true end
-  ensure_def("timer", def.get() ~= nil)
+  if worker_started then return true end
+  if not def_done then ensure_def("timer", def.get() ~= nil) end
   if def_done then
+    worker_started = true
     -- Still inside the save's loading screen, and the definition is done, so
     -- this is where the one-time worker start (about 5 s, a Windows console
     -- start-up) hurts least (design choice, 13.12.2026).
@@ -76,6 +78,16 @@ timer.every(50, function()
   end
   return def_done
 end, "definition")
+
+-- The timer alone can be too late: on 16.12.2026 the page was made 50 ms before
+-- it ran, and the Poster was missing from the shop. The player enters the save's
+-- map about 120 ms before the page is made, so the Poster is added right there.
+-- Loading the definitions at this moment is safe (same way in Ceiling Shelf).
+-- It also runs for every next save: the game drops its catalog between maps.
+DCT.hook("/Script/Engine.PlayerController:ClientRestart", nil, function()
+  if world_name(DCT.world()):find("MainMenu", 1, true) then return end
+  ensure_def("entering the map", true)
+end)
 
 -- The build page is created inside the save's map, just before it reads the
 -- catalog (measured 13.12.2026: the catalog is not loaded yet at that moment, and
@@ -170,5 +182,14 @@ DCT.on("game_ready", function()
   DCT.log("Poster %s ready, authority=%s, definition %s, wall signs to check: %d", VERSION,
     tostring(DCT.has_authority()), tostring(def_done), n)
 end)
+
+-- The shop picture of the Poster.
+local shopicon = require("shopicon")
+local icon_sets = 0
+timer.every(100, function()
+  if shopicon.refresh(TEXTS.name) == 0 then return end
+  icon_sets = icon_sets + 1
+  if icon_sets <= 5 then DCT.log("shop picture set (%d)", icon_sets) end   -- the game may redraw the card often
+end, "shop picture")
 
 DCT.log("Poster %s loaded", VERSION)

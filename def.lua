@@ -65,8 +65,9 @@ end
 function M.ensure(texts, allow_load)
   local def = M.get()
   if not def then
-    -- Never loaded by the mod: it appears when the game starts loading a save.
-    local tpl = find(M.TEMPLATE)
+    -- Only loaded by the mod when the caller says it is safe (not in the main
+    -- menu, not in a creation hook); else it appears when a save starts loading.
+    local tpl = find_or_load(M.TEMPLATE, allow_load)
     if not tpl then return nil, "wall sign definition not loaded yet" end
     local ok, res = pcall(StaticConstructObject, tpl:GetClass(), tpl:GetOuter(), FName(M.NAME), FLAGS, 0, false, false, tpl)
     def = M.get()
