@@ -17,6 +17,7 @@ local fetch = require("fetch")
 local urls = require("url")
 local stroke = require("urlstroke")
 local timer = require("timer")
+local keys = require("keys")
 
 local M = {}
 local POSTER_DEF = "DA_Build_Poster"
@@ -767,10 +768,10 @@ end
 --   right click                     cancel
 -- Walking away or 20 s without input also ends it (saved). Only the player in
 -- resize mode sees the preview; the others see the result once it is saved.
--- The mouse wheel has no UE4SS key bind, so while the mode is on, a timer
--- reads it from the player controller every frame.
-local WHEEL_UP = { KeyName = FName("MouseScrollUp") }
-local WHEEL_DOWN = { KeyName = FName("MouseScrollDown") }
+-- While the mode is on, a timer asks the game for these keys every frame (see keys.lua).
+local WHEEL_UP, WHEEL_DOWN = keys.key("MouseScrollUp"), keys.key("MouseScrollDown")
+local ARROW_UP, ARROW_DOWN = keys.key("Up"), keys.key("Down")
+local CLICK_LEFT, CLICK_RIGHT = keys.key("LeftMouseButton"), keys.key("RightMouseButton")
 local MODE_IDLE = 20     -- s
 local MODE_REACH = 600   -- cm from the poster
 
@@ -841,10 +842,12 @@ local function mode_frame()
   local cursor = false
   pcall(function() cursor = pc.bShowMouseCursor end)
   if not cursor then
-    local up, down = false, false
-    pcall(function() up = pc:WasInputKeyJustPressed(WHEEL_UP) end)
-    pcall(function() down = pc:WasInputKeyJustPressed(WHEEL_DOWN) end)
-    if up then mode_step(1, false, "wheel") elseif down then mode_step(-1, false, "wheel") end
+    if keys.pressed(pc, CLICK_LEFT) then end_mode(true, "left click"); return true end
+    if keys.pressed(pc, CLICK_RIGHT) then end_mode(false, "right click"); return true end
+    if keys.pressed(pc, WHEEL_UP) then mode_step(1, false, "wheel")
+    elseif keys.pressed(pc, WHEEL_DOWN) then mode_step(-1, false, "wheel")
+    elseif keys.pressed(pc, ARROW_UP) then mode_step(1, false, "arrow")
+    elseif keys.pressed(pc, ARROW_DOWN) then mode_step(-1, false, "arrow") end
   end
   local far = false
   pcall(function()
@@ -866,27 +869,11 @@ local function start_mode(p)
   mode = { p = p, size = size, shape = shape, orig_size = size, orig_shape = shape, t = os.clock() }
   DCT.log("poster %s: resize mode", p.name)
   toast(string.format(L().mode_on, cfg.shape_key), 0)
-  timer.every(5, function()
+  timer.every(1, function()
     local ok, r = pcall(mode_frame)
     if not ok then DCT.warn("resize mode: %s", tostring(r)); mode = nil; return true end
     return r
   end, "resize mode")
-end
-
--- Key presses only count in the mode, not with a menu or the chat open.
-local key_last = {}
-local function mode_key(name, fn)
-  return function()
-    if not mode then return end
-    local now = os.clock()
-    if now - (key_last[name] or -1) < 0.2 then return end   -- one press can arrive twice
-    key_last[name] = now
-    local pc = local_pc()
-    local cursor = false
-    pcall(function() cursor = pc.bShowMouseCursor end)
-    if cursor then return end
-    fn()
-  end
 end
 
 -- The shape key (default F): next shape. In resize mode part of the preview,
@@ -1122,46 +1109,33 @@ function M.init(settings, language)
   end, "poster tick")
   local okh, eh = pcall(DCT.hook, "/Script/AITycoon.DCTWhiteboardComponent:ClientBeginDrawing", nil, on_begin_drawing)
   if not okh then DCT.warn("cannot watch whiteboard drawing: %s", tostring(eh)) end
-  local okk, e = pcall(DCT.key, cfg.key, on_key)
-  if okk then
-    DCT.log("poster key: %s", cfg.key)
-  else
-    DCT.warn("poster key %s not available (%s), using V", tostring(cfg.key), tostring(e))
-    cfg.key = "V"
-    pcall(DCT.key, "V", on_key)
+  -- The two keys of this mod, asked every frame (see keys.lua).
+  local function use(setting, fallback, label)
+    local name = keys.engine_name(cfg[setting])
+    if not name then
+      DCT.warn("%s %s not available, using %s", label, tostring(cfg[setting]), fallback)
+      cfg[setting] = fallback
+      name = fallback
+    end
+    DCT.log("%s: %s", label, cfg[setting])
+    return keys.key(name)
   end
-  -- Resize mode keys (they do nothing outside the mode).
-  for _, b in ipairs({
-    { "UP_ARROW", function() mode_step(1, false, "arrow") end },
-    { "DOWN_ARROW", function() mode_step(-1, false, "arrow") end },
-    { "LEFT_MOUSE_BUTTON", function() end_mode(true, "left click") end },
-    { "RIGHT_MOUSE_BUTTON", function() end_mode(false, "right click") end },
-  }) do
-    local okb, eb = pcall(DCT.key, b[1], mode_key(b[1], b[2]))
-    if not okb then DCT.warn("resize key %s not available: %s", b[1], tostring(eb)) end
-  end
+  local paste, shape = use("key", "V", "poster key"), use("shape_key", "F", "poster shape key")
   -- Shape key: works with or without resize mode (same checks as the V key).
-  local shape_last = -1
-  local function shape_key()
-    local now = os.clock()
-    if now - shape_last < 0.3 then return end   -- one press can arrive twice
-    shape_last = now
-    local pc = local_pc()
+  local function shape_key(pc)
     local cursor, building = false, false
     pcall(function() cursor = pc.bShowMouseCursor end)
     pcall(function() building = pc.Builder:IsSessionActive() end)
     if cursor or building then return end
-    local ok, e = pcall(on_shape_key)
-    if not ok then DCT.warn("poster shape key: %s", tostring(e)) end
+    on_shape_key()
   end
-  local oks, es = pcall(DCT.key, cfg.shape_key, shape_key)
-  if oks then
-    DCT.log("poster shape key: %s", cfg.shape_key)
-  else
-    DCT.warn("poster shape key %s not available (%s), using F", tostring(cfg.shape_key), tostring(es))
-    cfg.shape_key = "F"
-    pcall(DCT.key, "F", shape_key)
-  end
+  timer.every(1, function()
+    if not next(posters) then return end      -- the keys only do something at a poster
+    local pc = local_pc()
+    if not pc then return end
+    if keys.pressed(pc, paste) then on_key() end
+    if keys.pressed(pc, shape) then shape_key(pc) end
+  end, "poster keys")
 end
 
 return M
