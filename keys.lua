@@ -1,8 +1,8 @@
 -- Keys, asked from the game itself on the game thread, every frame.
 --
--- Not with DCT.key: UE4SS 4.0.0 runs key binds on a second thread that shares its Lua stack with the hooks of all
--- mods, and a hook does not wait for it. A click that also ran another mod's hook crashed the game (16.12.2026, UE4SS
--- issue 1445).
+-- Not with DCT.key, because that one also hears keys that are typed in a menu or the chat. And never with RegisterKeyBind:
+-- UE4SS 4.0.0 runs key binds on a second thread that shares its Lua stack with the hooks of all mods, and a click that
+-- also ran another mod's hook crashed the game (16.12.2026, UE4SS issue 1445).
 local M = {}
 
 -- Names in the settings (UE4SS names) -> names in the engine. Letters and F1..F12 are the same in both.

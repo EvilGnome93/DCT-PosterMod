@@ -1,9 +1,9 @@
--- Poster mod 1.0.2 (worker in scripts/, images of other players only after a key press, ModKit 0.6.0).
+-- Poster mod 1.0.3 (worker in scripts/, images of other players only after a key press, ModKit 0.8.0).
 -- Adds a "Poster" buildable (a wall sign with its own build definition) and
 -- shows an image from a URL on it. Downloads run in a separate hidden worker
 -- (scripts/worker.ps1), never on the game thread.
 
-local VERSION = "1.0.2"
+local VERSION = "1.0.3"
 local dir = DCT.mod.dir
 
 -- Poster definition --------------------------------------------------------
@@ -20,7 +20,6 @@ local TEXTS = {
 }
 local t_start = os.clock()
 local def_done, def_last_reason = false, nil
-local worker_started = false
 -- Loading assets ourselves only after the first map load (the main menu):
 -- during engine start-up it is not safe.
 local may_load = false
@@ -54,11 +53,24 @@ local function world_name(world)
   return ok and tostring(n) or "?"
 end
 
+-- Starting the download worker holds the game for about 6 s (a Windows console
+-- start-up), once. That is done in the main menu and never while a save loads:
+-- the game cleans its memory every 61 s, and a cleanup between entering the map
+-- and the build page throws the shop list away, with everything mods put in it.
+-- The wait made that moment 6 s long in place of 0.2 s (seen 16.12. and 17.12.2026:
+-- no Poster and no ceiling shelves in the shop).
+local worker_started = false
+local function start_worker(reason)
+  if worker_started then return end
+  worker_started = true
+  DCT.after(500, function() fetch.start(reason) end)
+end
+
 DCT.on("map_loaded", function(world)
   local name = world_name(world)
   local in_menu = name:find("MainMenu", 1, true) ~= nil
   DCT.log("map loaded: %s (main menu: %s, definition ready: %s)", name, tostring(in_menu), tostring(def_done))
-  if in_menu then return end
+  if in_menu then start_worker("main menu"); return end
   ensure_def("game map loaded")
 end)
 -- The window that works (measured 13.12.2026): while a save loads, the game
@@ -67,15 +79,7 @@ end)
 -- definition is there (so we are in a save, not the main menu), it may load the
 -- catalog itself. Never from a creation hook (deadlock) or the main menu (froze).
 timer.every(50, function()
-  if worker_started then return true end
   if not def_done then ensure_def("timer", def.get() ~= nil) end
-  if def_done then
-    worker_started = true
-    -- Still inside the save's loading screen, and the definition is done, so
-    -- this is where the one-time worker start (about 5 s, a Windows console
-    -- start-up) hurts least (design choice, 13.12.2026).
-    fetch.start("save loading")
-  end
   return def_done
 end, "definition")
 
@@ -151,13 +155,7 @@ end
 local function game_language(setting)
   setting = tostring(setting or "auto"):lower()
   if setting == "en" or setting == "nl" then return setting end
-  local code = "en"
-  pcall(function()
-    local lib = StaticFindObject("/Script/Engine.Default__KismetInternationalizationLibrary")
-    local c = tostring(lib:GetCurrentLanguage():ToString()):lower():match("^(%a%a)")
-    if c == "nl" then code = "nl" end
-  end)
-  return code
+  return DCT.language() == "nl" and "nl" or "en"
 end
 
 local SETTINGS = load_settings()
@@ -174,6 +172,7 @@ end)
 
 DCT.on("game_ready", function()
   ensure_def("game ready")
+  start_worker("game ready")     -- only when the game never showed its main menu
   if not posters.started then
     posters.started = true
     posters.init(SETTINGS, game_language(SETTINGS.language))

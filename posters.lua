@@ -77,6 +77,8 @@ local allowed = {}      -- url -> true
 local mode = nil        -- resize mode: { p, size, shape, orig_size, orig_shape, t } (see below)
 
 local valid = display.valid
+-- Sold objects stay in memory for up to a minute and IsValid still accepts them, so placed things are checked with this.
+local alive = DCT.valid
 
 -- Delayed calls. Not DCT.after: its UE4SS delayed action lost the function
 -- reference ("Ref was not function", 14.12.2026) and a URL write stalled. This
@@ -119,10 +121,7 @@ end
 
 local function toast(msg, kind)
   DCT.log("%s", msg)
-  local sub = DCT.find("BaquSteamMPSubsystem")
-  if not sub then return end
-  local okt, ft = pcall(FText, msg)
-  if okt then pcall(function() sub:PushNotification(ft, kind or 0) end) end
+  DCT.toast(msg, kind)
 end
 
 -- The controller of the player at this PC. Remembered for half a second: resize
@@ -147,7 +146,7 @@ end
 -- Posters that show image key (URL + paper shape).
 local function each_poster(img_key, f)
   for _, p in pairs(posters) do
-    if p.img_key == img_key and valid(p.actor) then f(p) end
+    if p.img_key == img_key and alive(p.actor) then f(p) end
   end
 end
 
@@ -223,7 +222,7 @@ local function on_result(url, img_key, ok, value, status)
   each_poster(img_key, function(p) show_placeholder(p, "failed") end)
   if not toasted[url] and ctx then
     toasted[url] = true
-    toast(string.format(L().failed, tostring(value)), 2)
+    toast(string.format(L().failed, tostring(value)), "warning")
   end
 end
 
@@ -370,7 +369,7 @@ local function write_url(p, url)
   local wb
   pcall(function() wb = pc.Whiteboard end)
   if not valid(wb) then
-    toast(string.format(L().no_write, "no whiteboard component"), 2)
+    toast(string.format(L().no_write, "no whiteboard component"), "warning")
     return
   end
   local parts = stroke.encode(url)   -- one stroke per part, each <= 32 points
@@ -384,14 +383,14 @@ local function write_url(p, url)
   p.writing = true
   p.writing_since = os.clock()
   p.saved_ok = nil   -- check the tag again afterwards
-  toast(string.format(L().setting, urls.short(url, 50)), 1)
+  toast(string.format(L().setting, urls.short(url, 50)), "success")
   show_placeholder(p, "loading")
   DCT.log("poster %s: writing URL (%d characters, %d points, %d strokes)", p.name, #url, points, #parts)
 
   local function fail(why)
     p.writing = false
     DCT.warn("poster %s: writing URL failed: %s", p.name, tostring(why))
-    toast(string.format(L().no_write, tostring(why)), 2)
+    toast(string.format(L().no_write, tostring(why)), "warning")
     p.sig = nil   -- re-read the board and show what is really there
   end
 
@@ -400,7 +399,7 @@ local function write_url(p, url)
 
   local step = 0
   local function send_next()
-    if not valid(p.actor) then p.writing = false; return end
+    if not alive(p.actor) then p.writing = false; return end
     step = step + 1
     local last = step == #parts
     local okb, eb = pcall(function()
@@ -414,7 +413,7 @@ local function write_url(p, url)
     -- Done sending; the board should show the URL soon (at once on the host).
     later(2000, function()
       p.writing = false
-      if not valid(p.actor) then return end
+      if not alive(p.actor) then return end
       p.sig = nil
       refresh(p)
       if p.url ~= url then
@@ -526,7 +525,7 @@ local function looked_at(pc)
   local dir = { X = math.cos(pitch) * math.cos(yaw), Y = math.cos(pitch) * math.sin(yaw), Z = math.sin(pitch) }
   local best, best_t
   for _, p in pairs(posters) do
-    if valid(p.actor) and valid(p.handle.comp) then
+    if alive(p.actor) and valid(p.handle.comp) then
       local c = p.handle.comp
       local center, n = vec(c:K2_GetComponentLocation()), vec(c:GetUpVector())
       local den = dot(dir, n)
@@ -559,7 +558,7 @@ local function on_key()
   local okl, p, dist = pcall(looked_at, pc)
   if not okl then DCT.warn("poster key: %s", tostring(p)); return end
   if not p then return end    -- not looking at a poster: the key does nothing
-  if p.writing then toast(L().busy, 2); return end
+  if p.writing then toast(L().busy, "warning"); return end
   -- A waiting image (load_others off, see on_result): the key loads it.
   -- Pressing the key again later pastes a link as usual.
   if p.ask and p.url then
@@ -571,13 +570,13 @@ local function on_key()
   end
   DCT.log("key %s on poster %s (%.0f cm): reading the clipboard", cfg.key, p.name, dist)
   fetch.clipboard(function(ok, text)
-    if not valid(p.actor) then return end
-    if not ok then toast(string.format(L().clip_failed, tostring(text)), 2); return end
+    if not alive(p.actor) then return end
+    if not ok then toast(string.format(L().clip_failed, tostring(text)), "warning"); return end
     local clean, why = urls.check(text, cfg.max_url_length)
     if not clean then
       -- Never log the clipboard text itself: it could be anything.
       DCT.log("clipboard refused: %s (%d characters)", tostring(why), #text)
-      toast(string.format(L().not_url, tostring(why)), 2)
+      toast(string.format(L().not_url, tostring(why)), "warning")
       return
     end
     if clean == p.url then
@@ -633,7 +632,7 @@ local function check_candidates()
   local found = placed_definitions(candidates)
   local now = os.time()
   for k, c in pairs(candidates) do
-    if not valid(c.actor) then
+    if not alive(c.actor) then
       candidates[k] = nil
     elseif found[k] == POSTER_DEF or board_is_poster(c.actor) then
       candidates[k] = nil
@@ -652,7 +651,7 @@ end
 
 local function check_signs()
   for k, s in pairs(signs) do
-    if not valid(s.actor) or posters[k] then
+    if not alive(s.actor) or posters[k] then
       signs[k] = nil
     else
       local sig = signature(s.actor)
@@ -677,7 +676,7 @@ end
 
 local function upkeep()
   for k, p in pairs(posters) do
-    if not valid(p.actor) then
+    if not alive(p.actor) then
       posters[k] = nil
       DCT.log("poster removed: %s", p.name)
     elseif p.writing and os.clock() - (p.writing_since or 0) > 20 then
@@ -794,17 +793,17 @@ local function end_mode(save, why)
   if not m then return end
   mode = nil
   local p = m.p
-  if not valid(p.actor) then return end
+  if not alive(p.actor) then return end
   DCT.log("poster %s: resize mode ends (%s)", p.name, tostring(why))
   if not save then
     set_layout(p, m.orig_size, m.orig_shape)
     DCT.log("poster %s: resize cancelled", p.name)
-    toast(L().cancelled, 0)
+    toast(L().cancelled, "info")
     return
   end
   if m.size == m.orig_size and m.shape == m.orig_shape then
     DCT.log("poster %s: resize ended without changes", p.name)
-    toast(L().unchanged, 0)
+    toast(L().unchanged, "info")
     return
   end
   local ok, e = write_layout(p, m.size, m.shape)
@@ -816,7 +815,7 @@ local function end_mode(save, why)
   -- A new shape needs the image cut again (a new size does not).
   if p.url and m.shape ~= m.orig_shape then apply_url(p, p.url) end
   DCT.log("poster %s: resized to %d %%, %s", p.name, m.size, display.SHAPES[m.shape].name)
-  toast(string.format(L().resized, m.size, shape_name(m.shape)), 1)
+  toast(string.format(L().resized, m.size, shape_name(m.shape)), "success")
 end
 
 local function mode_step(delta, next_shape, source)
@@ -836,7 +835,7 @@ end
 local function mode_frame()
   local m = mode
   if not m then return true end
-  if not valid(m.p.actor) then mode = nil; return true end
+  if not alive(m.p.actor) then mode = nil; return true end
   local pc = local_pc()
   if not pc then return false end
   local cursor = false
@@ -864,11 +863,11 @@ end
 local function start_mode(p)
   if mode and mode.p == p then return end
   if mode then end_mode(true, "another poster") end
-  if p.writing then toast(L().busy, 2); return end
+  if p.writing then toast(L().busy, "warning"); return end
   local size, shape = p.size or 100, p.shape or 1
   mode = { p = p, size = size, shape = shape, orig_size = size, orig_shape = shape, t = os.clock() }
   DCT.log("poster %s: resize mode", p.name)
-  toast(string.format(L().mode_on, cfg.shape_key), 0)
+  toast(string.format(L().mode_on, cfg.shape_key), "info")
   timer.every(1, function()
     local ok, r = pcall(mode_frame)
     if not ok then DCT.warn("resize mode: %s", tostring(r)); mode = nil; return true end
@@ -884,14 +883,14 @@ local function on_shape_key()
   if not pc then return end
   local okl, p = pcall(looked_at, pc)
   if not okl or not p then return end
-  if p.writing then toast(L().busy, 2); return end
+  if p.writing then toast(L().busy, "warning"); return end
   local shape = (p.shape or 1) % #display.SHAPES + 1
   local ok, e = write_layout(p, p.size or 100, shape)
   if not ok then DCT.warn("poster %s: shape not saved: %s", p.name, tostring(e)); return end
   set_layout(p, p.size or 100, shape)
   if p.url then apply_url(p, p.url) end
   DCT.log("poster %s: shape %s", p.name, display.SHAPES[shape].name)
-  toast(string.format(L().resized, p.size or 100, shape_name(shape)), 0)
+  toast(string.format(L().resized, p.size or 100, shape_name(shape)), "info")
 end
 
 -- E on a Poster (the game's interaction opens its drawing screen): starts

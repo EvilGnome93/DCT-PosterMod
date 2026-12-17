@@ -55,7 +55,7 @@ end
 
 -- Starts the worker now unless it already runs. Lua can only start it through
 -- cmd.exe, which holds the game for a few seconds, so main.lua calls this
--- while a save is loading. The worker then stays up until the game closes.
+-- in the main menu. The worker then stays up until the game closes.
 function M.start(reason)
   if not base then return end
   if worker_alive() then

@@ -1,14 +1,14 @@
 {
   "id": "PosterMod",
   "name": "Poster",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "EvilGnome93",
   "description": "A Poster you can build on walls. It shows an image from a link, also in co-op (every player needs this mod). The mod starts a PowerShell script in the background that downloads these images and reads the link from your clipboard when you press V.",
   "descriptions": {
     "nl": "Een Poster die je op muren bouwt. Hij toont een afbeelding van een link, ook in co-op (elke speler heeft deze mod nodig). De mod start op de achtergrond een PowerShell-script dat deze afbeeldingen downloadt en de link van je klembord leest als je op V drukt.",
     "de": "Ein Poster, das du an Wände baust. Es zeigt ein Bild von einem Link, auch im Koop (jeder Spieler braucht diese Mod). Die Mod startet im Hintergrund ein PowerShell-Skript, das diese Bilder herunterlädt und den Link aus deiner Zwischenablage liest, wenn du V drückst."
   },
-  "min_modkit": "0.6.0",
+  "min_modkit": "0.8.0",
   "multiplayer": "any",
   "settings": [
     { "key": "language", "type": "choice", "default": "auto",

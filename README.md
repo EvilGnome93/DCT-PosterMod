@@ -14,7 +14,7 @@ its size and shape whenever you like. It works in co-op: everybody sees the same
 
 - DataCenter Tycoon (Steam, Windows)
 - [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) 4.0.0
-- [DCT ModKit](https://github.com/MajinBarx/DCTModKit) 0.6.0 or newer
+- [DCT ModKit](https://github.com/MajinBarx/DCTModKit) 0.8.0 or newer
 - Windows 10 or 11. The mod starts a PowerShell script (`scripts\worker.ps1`) in the background. It downloads the images
   with Windows' own `curl.exe` and reads the link from your clipboard when you press V
 - **Co-op: every player needs this mod**, in the same version
@@ -23,7 +23,8 @@ its size and shape whenever you like. It works in co-op: everybody sees the same
 
 Download `DCT-PosterMod-<version>.zip` from [Releases](https://github.com/EvilGnome93/DCT-PosterMod/releases) and
 unpack it so you get `DataCenter Tycoon\DCTMods\PosterMod\mod.json`. Start the game and load a save; the
-**Poster** is at the end of the build menu.
+**Poster** is at the end of the build menu. The main menu stands still for about 6 seconds once per game start: that is
+when the mod starts its download helper.
 
 Back up your saves first, as with any mod: `%LOCALAPPDATA%\AITycoon\Saved\SaveGames`.
 
