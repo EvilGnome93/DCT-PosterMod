@@ -37,7 +37,11 @@ function M.dims(size_pct, shape_i)
   return sh.w * scale, sh.h * scale, scale
 end
 local CENTER_Z = 31        -- middle of the model's height
-local WALL_GAP = 0.6       -- cm from the wall to the paper
+-- cm from the board's anchor to the paper. The anchor lies 1.2 cm behind the wall's collision face; the game's own
+-- wall shows further back. The Area Extension mod rebuilds the hall with its face right on the collision face, plus up
+-- to 0.8 cm of light strips: at 0.6 the paper was inside that wall and could not be seen (18.12.2026). 2.5 puts it
+-- 1.3 cm in front of the collision face.
+local WALL_GAP = 2.5
 local LIFT_IMAGE = 0.25    -- cm in front of the paper
 local LIFT_TAPE = 0.5
 local TAPE_W, TAPE_H = 11, 3.2   -- at normal size; a bit larger on big posters

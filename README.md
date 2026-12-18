@@ -113,6 +113,12 @@ the mod.
 
 Restart the game after changing a setting.
 
+## Other mods
+
+- [Area Extension](https://github.com/ModworksDCT/DCT-AreaExtension): posters work on its rebuilt hall walls.
+- Walls built by other mods (The Office, Area Extension's office, upstairs in Second Floor) don't count as walls for the
+  game, so a Poster can't go there, just like the game's own wall sign.
+
 ## Problems?
 
 - The game's log: `DataCenter Tycoon\AITycoon\Binaries\Win64\ue4ss\UE4SS.log`, lines with `[PosterMod]`.
