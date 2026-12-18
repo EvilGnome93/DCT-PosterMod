@@ -20,7 +20,10 @@ its size and shape whenever you like. It works in co-op: everybody sees the same
 
 ## Installing
 
-Download `DCT-PosterMod-<version>.zip` from [Releases](https://github.com/EvilGnome93/DCT-PosterMod/releases) and
+The easy way: install **Poster** with the [ModRack Launcher](https://github.com/ModworksDCT/DCT-Launcher) (before: DCT Launcher).
+It also installs UE4SS and the DCT ModKit, and keeps the mod up to date.
+
+By hand: download `DCT-PosterMod-<version>.zip` from [Releases](https://github.com/EvilGnome93/DCT-PosterMod/releases) and
 unpack it so you get `DataCenter Tycoon\DCTMods\PosterMod\mod.json`. Start the game and load a save; the
 **Poster** is at the end of the build menu. The main menu stands still for about 6 seconds once per game start: that is
 when the mod starts its download helper.
@@ -91,7 +94,7 @@ A poster's link can come from another player, so the mod treats it as untrusted:
 
 ## Settings
 
-The [DCT Launcher](https://github.com/MajinBarx/DCT-Launcher) shows a settings window for this mod (in English or
+The [ModRack Launcher](https://github.com/ModworksDCT/DCT-Launcher) shows a settings window for this mod (in English or
 Dutch). Without the launcher, edit `config.json` in the mod folder. Values outside the allowed range are corrected by
 the mod.
 
