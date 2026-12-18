@@ -117,8 +117,10 @@ Restart the game after changing a setting.
 
 - [Area Extension](https://github.com/ModworksDCT/DCT-AreaExtension): posters work on its rebuilt hall walls and in its
   office (not on the window walls).
-- [The Office](https://github.com/p0st21/DCT-TheOffice): posters work in its room, except on the wall with the door,
+- [The Office](https://github.com/p0st21/DCT-TheOffice) 0.2.1: posters work in its room, except on the wall with the door,
   seen from inside the office. The game keeps that spot taken (its own wall shelves can't go there either).
+  The Office is supported in version 0.2.1 only. Version 0.2.4 brings a second floor of its own, which does not go
+  together with Second Floor, so it is not supported.
 - The game only takes its own hall walls as walls. Poster tells it about the walls of other mods (thin, upright blocks
   on the floor), so posters and the game's wall signs can hang there too.
 - [Second Floor](https://github.com/TheBeepBoop/DCT-Second-Floor): not upstairs yet. The game hangs posters and wall signs
