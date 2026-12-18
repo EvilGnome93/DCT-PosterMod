@@ -182,6 +182,20 @@ DCT.on("game_ready", function()
     tostring(DCT.has_authority()), tostring(def_done), n)
 end)
 
+-- Walls built by other mods, made known to the game so posters can hang on them (see walls.lua).
+local walls = require("walls")
+local walls_warned = nil
+DCT.on_can_place(walls.veto)
+timer.every(3000, function()
+  pcall(walls.ignore_zones, def.get())
+  local ok, e = pcall(walls.refresh)
+  if not ok and tostring(e) ~= walls_warned then
+    walls_warned = tostring(e)
+    DCT.warn("walls of other mods: %s", walls_warned)
+  end
+end, "walls")
+DCT.on("map_loaded", function() walls.forget() end)
+
 -- The shop picture of the Poster.
 local shopicon = require("shopicon")
 local icon_sets = 0
