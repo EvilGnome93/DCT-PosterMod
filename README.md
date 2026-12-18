@@ -121,7 +121,8 @@ Restart the game after changing a setting.
   seen from inside the office. The game keeps that spot taken (its own wall shelves can't go there either).
 - The game only takes its own hall walls as walls. Poster tells it about the walls of other mods (thin, upright blocks
   on the floor), so posters and the game's wall signs can hang there too.
-- Not upstairs in Second Floor.
+- [Second Floor](https://github.com/TheBeepBoop/DCT-Second-Floor): not upstairs yet. The game hangs posters and wall signs
+  at a fixed height above the ground floor, which upstairs is under your feet. A fix is offered to Second Floor's maker.
 
 ## Problems?
 
