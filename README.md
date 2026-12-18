@@ -5,8 +5,7 @@
 A **Poster** you can build on walls. Copy an image link, look at the poster, press **V**, and the image appears. Change
 its size and shape whenever you like. It works in co-op: everybody sees the same image.
 
-> **Co-op is not tested yet.** It is built for and should work, but nobody has tried it with a second player so far.
-> Back up your saves before trying the mod, and please report problems in
+> Tested in co-op. Back up your saves before trying the mod, and please report problems in
 > [Issues](https://github.com/EvilGnome93/DCT-PosterMod/issues).
 
 

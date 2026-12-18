@@ -1,7 +1,7 @@
 {
   "id": "PosterMod",
   "name": "Poster",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "EvilGnome93",
   "description": "A Poster you can build on walls. It shows an image from a link, also in co-op (every player needs this mod). The mod starts a PowerShell script in the background that downloads these images and reads the link from your clipboard when you press V.",
   "descriptions": {
