@@ -1,9 +1,9 @@
--- Poster mod 1.0.3 (worker in scripts/, images of other players only after a key press, ModKit 0.8.0).
+-- Poster mod 1.0.4 (worker in scripts/, images of other players only after a key press, ModKit 0.8.0).
 -- Adds a "Poster" buildable (a wall sign with its own build definition) and
 -- shows an image from a URL on it. Downloads run in a separate hidden worker
 -- (scripts/worker.ps1), never on the game thread.
 
-local VERSION = "1.0.3"
+local VERSION = "1.0.4"
 local dir = DCT.mod.dir
 
 -- Poster definition --------------------------------------------------------
