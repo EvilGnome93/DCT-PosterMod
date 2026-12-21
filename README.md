@@ -141,5 +141,9 @@ Delete the `PosterMod` folder. Posters stay in your saves as wall signs.
 
 ## License
 
-[MIT](LICENSE). This mod only uses the game's own models and the DCT ModKit API; it adds no game assets and changes no
+All rights reserved, see [LICENSE](LICENSE). You're free to play with this mod and show it in videos and streams. Want to
+use its code, models or pictures, or upload it somewhere else? Just ask me first.
+Versions up to and including 1.0.6 were released under the MIT License and stay under it.
+
+This mod only uses the game's own models and the DCT ModKit API; it adds no game assets and changes no
 game code.
